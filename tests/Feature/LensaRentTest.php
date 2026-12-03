@@ -58,12 +58,14 @@ class LensaRentTest extends TestCase
             'jumlah' => 1,
             'durasi' => 3,
             'tgl_sewa' => now()->toDateString(),
+            'tgl_kembali_rencana' => now()->addDays(5)->toDateString(),
         ]);
 
         $response->assertRedirect();
         $transaksi = Transaksi::firstOrFail();
         $this->assertSame('TRX-'.now()->format('Ymd').'-0001', $transaksi->no_transaksi);
         $this->assertSame(150000, $transaksi->total_biaya);
+        $this->assertSame(now()->addDays(5)->toDateString(), $transaksi->tgl_kembali_rencana->toDateString());
         $this->assertSame(2, $barang->fresh()->stok);
 
         $this->get(route('transaksi.nota', $transaksi))->assertOk();
@@ -113,11 +115,40 @@ class LensaRentTest extends TestCase
                 'jumlah' => 2,
                 'durasi' => 1,
                 'tgl_sewa' => now()->toDateString(),
+                'tgl_kembali_rencana' => now()->addDay()->toDateString(),
             ])
             ->assertRedirect(route('transaksi.create'))
             ->assertSessionHasErrors(['jumlah' => 'Stok tidak mencukupi. Sisa stok: 1 unit.']);
 
         $this->assertSame(1, $barang->fresh()->stok);
+        $this->assertDatabaseCount('transaksi', 0);
+    }
+
+    public function test_planned_return_date_must_be_after_rental_date(): void
+    {
+        $petugas = User::create([
+            'name' => 'Petugas Uji',
+            'email' => 'petugas@example.test',
+            'password' => 'password',
+            'role' => 'petugas',
+        ]);
+        $barang = $this->createBarang('KMR-001', 'Kamera Uji');
+
+        $this->actingAs($petugas)
+            ->from(route('transaksi.create'))
+            ->post(route('transaksi.store'), [
+                'nama_penyewa' => 'Penyewa Uji',
+                'no_hp' => '08123456789',
+                'barang_id' => $barang->id,
+                'jumlah' => 1,
+                'durasi' => 2,
+                'tgl_sewa' => now()->toDateString(),
+                'tgl_kembali_rencana' => now()->toDateString(),
+            ])
+            ->assertRedirect(route('transaksi.create'))
+            ->assertSessionHasErrors('tgl_kembali_rencana');
+
+        $this->assertSame(4, $barang->fresh()->stok);
         $this->assertDatabaseCount('transaksi', 0);
     }
 
@@ -178,9 +209,12 @@ class LensaRentTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.barang.index'))
             ->assertOk()
-            ->assertSee('Kamera Uji');
+            ->assertSee('Kamera Uji')
+            ->assertSee('<aside', false);
         $this->get(route('admin.barang.create'))->assertOk();
-        $this->get(route('transaksi.create'))->assertOk();
+        $this->get(route('transaksi.create'))
+            ->assertOk()
+            ->assertSee('<aside', false);
         $this->get(route('admin.transaksi.index'))->assertOk();
 
         $this->put(route('admin.barang.update', $barang), [
@@ -306,9 +340,14 @@ class LensaRentTest extends TestCase
             ->assertOk()
             ->assertSee($transaksi->no_transaksi);
 
+        $this->get(route('transaksi.nota', $transaksi))
+            ->assertOk()
+            ->assertSee('<aside', false);
+
         $this->actingAs($petugas);
         $this->get(route('transaksi.nota', $transaksi))
             ->assertOk()
+            ->assertDontSee('<aside', false)
             ->assertSee('Cetak Nota')
             ->assertSee('window.print()', false)
             ->assertSee('Kamera Uji');
@@ -384,6 +423,7 @@ class LensaRentTest extends TestCase
             ->assertSee('Pengembalian Barang');
         $this->get(route('transaksi.create'))
             ->assertOk()
+            ->assertDontSee('admin-sidebar', false)
             ->assertDontSee('Dashboard')
             ->assertDontSee('Riwayat Transaksi')
             ->assertDontSee('Tambah Barang');

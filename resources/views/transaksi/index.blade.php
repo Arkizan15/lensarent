@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Riwayat Transaksi')
 
@@ -41,7 +41,7 @@
     </div>
     <div class="card border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
+            <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr><th>No. Transaksi</th><th>Tgl sewa</th><th>Penyewa</th><th>Barang</th><th>Jumlah</th><th>Durasi</th><th>Total</th><th>Rencana kembali</th><th>Status</th><th>Aksi</th></tr>
                 </thead>

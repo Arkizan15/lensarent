@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Barang;
 use App\Models\Transaksi;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -48,7 +48,6 @@ class TransaksiController extends Controller
 
     public function pengembalian(): View
     {
-        abort_unless(auth()->user()->role === 'petugas', 403, 'Akses ini hanya untuk petugas.');
 
         $transaksi = Transaksi::with('barang')
             ->where('status', 'disewa')
@@ -68,39 +67,41 @@ class TransaksiController extends Controller
             'jumlah' => ['required', 'integer', 'min:1'],
             'durasi' => ['required', 'integer', 'min:1'],
             'tgl_sewa' => ['required', 'date'],
+            'tgl_kembali_rencana' => ['required', 'date', 'after:tgl_sewa'],
         ]);
 
-        $transaksi = DB::transaction(function () use ($data) {
-            $barang = Barang::lockForUpdate()->findOrFail($data['barang_id']);
+       
+        $userId = Auth::id();
 
-            if ($data['jumlah'] > $barang->stok) {
+        $transaksi = DB::transaction(function () use ($data, $userId) {
+            $barang = Barang::lockForUpdate()->findOrFail($data['barang_id']);
+            if($data['jumlah'] > $barang->stok){
                 throw ValidationException::withMessages([
-                    'jumlah' => "Stok tidak mencukupi. Sisa stok: {$barang->stok} unit.",
+                    'jumlah' =>  "Jumlah stok tidak mencukupi, sisa stok : {$barang->stok}",
                 ]);
             }
 
-            $prefix = 'TRX-'.now()->format('Ymd').'-';
-            $terakhir = Transaksi::where('no_transaksi', 'like', $prefix.'%')
-                ->lockForUpdate()
-                ->orderByDesc('no_transaksi')
-                ->value('no_transaksi');
-            $urut = $terakhir ? ((int) substr($terakhir, -4)) + 1 : 1;
+            $prefix = 'TRX'. now()->format('Ymd').'-';
+            $terakhir = Transaksi::where('no_transaksi', 'LIKE', $prefix."%")
+            ->lockForUpdate()
+            ->orderByDesc('no_transaksi')
+            ->value('no_transaksi');
+            $urut = $terakhir ?  ((int) substr($terakhir, -4)) + 1 : 1;
 
             $transaksi = Transaksi::create([
                 'no_transaksi' => $prefix.str_pad((string) $urut, 4, '0', STR_PAD_LEFT),
-                'barang_id' => $barang->id,
-                'user_id' => auth()->id(),
+                'barang_id' => $data['barang_id'],
+                'user_id' => $userId,
                 'nama_penyewa' => $data['nama_penyewa'],
                 'no_hp' => $data['no_hp'],
                 'jumlah' => $data['jumlah'],
                 'durasi' => $data['durasi'],
                 'tarif_saat_sewa' => $barang->tarif_per_hari,
-                'total_biaya' => $barang->tarif_per_hari * $data['jumlah'] * $data['durasi'],
+                'total_biaya' => $data['durasi'] * $data['jumlah'] * $barang->tarif_per_hari,
                 'tgl_sewa' => $data['tgl_sewa'],
-                'tgl_kembali_rencana' => Carbon::parse($data['tgl_sewa'])->addDays((int) $data['durasi']),
+                'tgl_kembali_rencana' => $data['tgl_kembali_rencana'],
                 'status' => 'disewa',
             ]);
-
             $barang->decrement('stok', $data['jumlah']);
 
             return $transaksi;
@@ -111,7 +112,7 @@ class TransaksiController extends Controller
 
     public function nota(Transaksi $transaksi): View
     {
-        if (auth()->user()->role !== 'admin' && $transaksi->user_id !== auth()->id()) {
+        if (Auth::user()->role !== 'admin' && $transaksi->user_id !== Auth::id()) {
             abort(403, 'Anda hanya dapat melihat nota transaksi sendiri.');
         }
 
@@ -122,7 +123,7 @@ class TransaksiController extends Controller
 
     public function kembalikan(Transaksi $transaksi): RedirectResponse
     {
-        abort_unless(auth()->user()->role === 'petugas', 403, 'Akses ini hanya untuk petugas.');
+        abort_unless(Auth::user()->role === 'petugas', 403, 'Akses ini hanya untuk petugas.');
 
         DB::transaction(function () use ($transaksi) {
             $trx = Transaksi::lockForUpdate()->findOrFail($transaksi->id);

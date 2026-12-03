@@ -12,16 +12,11 @@
         .product-photo { height: 210px; object-fit: cover; }
         .photo-placeholder { height: 210px; background: #e9ecef; color: #6c757d; }
         .table td, .table th { vertical-align: middle; }
-        @media print {
-            body { background: #fff; }
-            .no-print, nav, .alert { display: none !important; }
-            main.container { max-width: 100%; padding: 0; }
-        }
     </style>
     @stack('styles')
 </head>
 <body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm no-print">
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
     <div class="container">
         <a class="navbar-brand fw-bold" href="{{ route('katalog') }}">LensaRent</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Buka navigasi">
@@ -59,7 +54,7 @@
 </nav>
 
 @if (session('success') || session('error'))
-    <div class="container pt-3 no-print">
+    <div class="container pt-3">
         @if (session('success'))
             <div class="alert alert-success alert-dismissible fade show" role="alert">
                 {{ session('success') }}

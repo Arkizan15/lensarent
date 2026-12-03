@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.admin')
 
 @section('title', 'Data Barang')
 
@@ -13,7 +13,7 @@
     </div>
     <div class="card border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover mb-0">
+            <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
                     <tr><th>Foto</th><th>Kode</th><th>Nama</th><th>Kategori</th><th>Tarif / hari</th><th>Stok</th><th class="text-end">Aksi</th></tr>
                 </thead>

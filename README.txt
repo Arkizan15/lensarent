@@ -26,9 +26,10 @@ Petugas:       petugas@lensarent.test / password
 Fitur
 -----
 - Katalog publik dengan pencarian nama/kode dan filter kategori.
-- Admin: CRUD barang, dashboard tabel transaksi, riwayat, dan pengembalian.
-- Petugas: membuat transaksi peminjaman dan melihat/cetak nota miliknya.
+- Admin: CRUD barang, dashboard tabel transaksi, dan riwayat transaksi.
+- Petugas: membuat peminjaman, mengisi tanggal kembali rencana, memproses pengembalian, dan melihat/cetak nota miliknya.
 - Transaksi dilengkapi validasi stok dan estimasi biaya.
+- Durasi menentukan biaya; tanggal kembali rencana diisi manual oleh petugas.
 - Riwayat admin mendukung filter dan total pendapatan.
 - Bonus: filter kategori katalog.
 

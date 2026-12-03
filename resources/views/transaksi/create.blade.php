@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends(auth()->user()->role === 'admin' ? 'layouts.admin' : 'layouts.app')
 
 @section('title', 'Penyewaan Baru')
 
@@ -41,22 +41,28 @@
                     </select>
                     @error('barang_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label for="jumlah" class="form-label">Jumlah unit</label>
                     <input id="jumlah" name="jumlah" type="number" min="1" value="{{ old('jumlah', 1) }}" class="form-control @error('jumlah') is-invalid @enderror" required>
                     <div class="form-text" id="sisa-stok">Pilih barang untuk melihat stok.</div>
                     <div class="invalid-feedback d-block" id="stok-warning"></div>
                     @error('jumlah') <div class="invalid-feedback d-block">{{ $message }}</div> @enderror
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label for="durasi" class="form-label">Durasi (hari)</label>
                     <input id="durasi" name="durasi" type="number" min="1" value="{{ old('durasi', 1) }}" class="form-control @error('durasi') is-invalid @enderror" required>
+                    <div class="form-text">Digunakan untuk menghitung biaya.</div>
                     @error('durasi') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label for="tgl_sewa" class="form-label">Tanggal sewa</label>
                     <input id="tgl_sewa" name="tgl_sewa" type="date" value="{{ old('tgl_sewa', now()->toDateString()) }}" class="form-control @error('tgl_sewa') is-invalid @enderror" required>
                     @error('tgl_sewa') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                </div>
+                <div class="col-md-3">
+                    <label for="tgl_kembali_rencana" class="form-label">Tanggal kembali rencana</label>
+                    <input id="tgl_kembali_rencana" name="tgl_kembali_rencana" type="date" value="{{ old('tgl_kembali_rencana') }}" class="form-control @error('tgl_kembali_rencana') is-invalid @enderror" required>
+                    @error('tgl_kembali_rencana') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
             </div>
             <div class="alert alert-primary mt-4 mb-3">

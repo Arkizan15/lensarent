@@ -1,10 +1,29 @@
-@extends('layouts.app')
+@extends(auth()->user()->role === 'admin' ? 'layouts.admin' : 'layouts.app')
 
 @section('title', 'Nota '.$transaksi->no_transaksi)
 
+@push('styles')
+<style>
+    @media print {
+        body * { visibility: hidden; }
+        .nota-print-area, .nota-print-area * { visibility: visible; }
+        .nota-print-area {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            max-width: none !important;
+            margin: 0 !important;
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="container py-4">
-    <div class="d-flex justify-content-end gap-2 mb-3 no-print">
+    <div class="d-flex justify-content-end gap-2 mb-3">
         @if (auth()->user()->role === 'admin')
             <a href="{{ route('admin.transaksi.index') }}" class="btn btn-outline-secondary">Kembali</a>
         @else
@@ -12,7 +31,7 @@
         @endif
         <button type="button" class="btn btn-primary" onclick="window.print()">Cetak Nota</button>
     </div>
-    <article class="card border-0 shadow-sm mx-auto" style="max-width: 800px;">
+    <article class="card border-0 shadow-sm mx-auto nota-print-area" style="max-width: 800px;">
         <div class="card-body p-4 p-md-5">
             <div class="d-flex flex-wrap justify-content-between gap-3 border-bottom pb-4 mb-4">
                 <div>
@@ -33,7 +52,7 @@
             </dl>
             <h2 class="h5 mb-3">Rincian Sewa</h2>
             <div class="table-responsive">
-                <table class="table table-bordered">
+                <table class="table table-bordered align-middle">
                     <thead class="table-light"><tr><th>Barang</th><th>Tarif / hari</th><th>Jumlah</th><th>Durasi</th><th>Total</th></tr></thead>
                     <tbody><tr>
                         <td>{{ $transaksi->barang->nama }}<br><small class="text-secondary">{{ $transaksi->barang->kode }}</small></td>
